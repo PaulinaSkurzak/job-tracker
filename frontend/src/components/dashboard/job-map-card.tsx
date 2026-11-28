@@ -10,7 +10,7 @@ import { STATUS_COLOR, summary, type JobMap } from "@/lib/job-map";
 // Leaflet touches `window` as soon as it is imported, so it must not run during the server render.
 const LeafletMap = dynamic(() => import("./leaflet-map"), {
   ssr: false,
-  loading: () => <Skeleton className="h-80 w-full rounded-lg" />,
+  loading: () => <Skeleton className="h-[28rem] w-full rounded-lg" />,
 });
 
 export function JobMapCard({ map, onOpen }: { map: JobMap; onOpen: (id: number) => void }) {

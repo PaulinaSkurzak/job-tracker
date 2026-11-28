@@ -65,12 +65,12 @@ export function DashboardPage() {
 
       <StatTiles stats={data.stats} />
 
+      <JobMapCard map={data.job_map} onOpen={setOpenId} />
+
       <div className="grid gap-4 lg:grid-cols-2">
         <WeeklyChart weekly={data.weekly} goal={data.stats.weekly_goal} />
         <Funnel funnel={data.funnel} />
       </div>
-
-      <JobMapCard map={data.job_map} onOpen={setOpenId} />
 
       <FollowUpsTable followUps={data.follow_ups} today={data.today} />
 

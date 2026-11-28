@@ -20,10 +20,13 @@ export default function LeafletMap({ points, onOpen }: { points: MapPoint[]; onO
 
   return (
     <MapContainer
-      // One place: centre on it at city level. Several: zoom out until all fit.
-      {...(points.length === 1 ? { center: bounds.getCenter(), zoom: 9 } : { bounds, boundsOptions: { padding: [32, 32] } })}
+      // Start zoomed out to the region (zoom 6 shows roughly New England) so nearby cities have context.
+      // Several places: fit them all, but never zoom in closer than that regional view.
+      {...(points.length === 1
+        ? { center: bounds.getCenter(), zoom: 6 }
+        : { bounds, boundsOptions: { padding: [48, 48], maxZoom: 6 } })}
       scrollWheelZoom={false} // scrolling the dashboard shouldn't zoom the map; use the +/- buttons or pinch
-      className="job-map h-80 w-full rounded-lg"
+      className="job-map h-[28rem] w-full rounded-lg"
     >
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
