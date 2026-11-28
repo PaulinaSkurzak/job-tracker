@@ -138,6 +138,10 @@
   z-index: 0;
   font: inherit;
 }
+/* Map color scheme: the wrapper in leaflet-map.tsx sets --job-map-filter to the recoloring filter, or none. */
+.job-map .leaflet-tile-pane {
+  filter: var(--job-map-filter, none);
+}
 .job-map .leaflet-popup-content-wrapper,
 .job-map .leaflet-popup-tip {
   background: var(--popover);

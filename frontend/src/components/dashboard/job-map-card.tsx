@@ -7,19 +7,19 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { STATUS_LABELS, STATUSES } from "@/lib/board";
-import { isMapStyle, MAP_STYLES, STATUS_COLOR, summary, type JobMap, type MapStyle } from "@/lib/job-map";
+import { isMapColors, MAP_COLORS, STATUS_COLOR, summary, swatch, type JobMap, type MapColors } from "@/lib/job-map";
 
-// The chosen style is a per-browser preference, kept in localStorage. useSyncExternalStore is React's way to read
-// an outside store: the server render (no localStorage) uses "grey", and the browser then shows the saved style.
+// The chosen colors are a per-browser preference, kept in localStorage. useSyncExternalStore is React's way to read
+// an outside store: the server render (no localStorage) uses "grey", and the browser then shows the saved colors.
 // Storage can be unavailable (private windows, blocked site data), so `memory` keeps the choice for this visit.
-const STYLE_KEY = "job-map-style";
+const COLORS_KEY = "job-map-colors";
 const listeners = new Set<() => void>();
-let memory: MapStyle | null = null;
+let memory: MapColors | null = null;
 
-function readStyle(): MapStyle {
+function readColors(): MapColors {
   try {
-    const saved = localStorage.getItem(STYLE_KEY);
-    if (isMapStyle(saved)) return saved;
+    const saved = localStorage.getItem(COLORS_KEY);
+    if (isMapColors(saved)) return saved;
   } catch {}
   return memory ?? "grey";
 }
@@ -33,16 +33,16 @@ function subscribe(onChange: () => void) {
   };
 }
 
-function useMapStyle(): [MapStyle, (style: MapStyle) => void] {
-  const style = useSyncExternalStore(subscribe, readStyle, () => "grey" as const);
-  function choose(next: MapStyle) {
+function useMapColors(): [MapColors, (colors: MapColors) => void] {
+  const colors = useSyncExternalStore(subscribe, readColors, () => "grey" as const);
+  function choose(next: MapColors) {
     memory = next;
     try {
-      localStorage.setItem(STYLE_KEY, next);
+      localStorage.setItem(COLORS_KEY, next);
     } catch {}
     listeners.forEach((notify) => notify());
   }
-  return [style, choose];
+  return [colors, choose];
 }
 
 // Leaflet touches `window` as soon as it is imported, so it must not run during the server render.
@@ -52,7 +52,7 @@ const LeafletMap = dynamic(() => import("./leaflet-map"), {
 });
 
 export function JobMapCard({ map, onOpen }: { map: JobMap; onOpen: (id: number) => void }) {
-  const [mapStyle, setMapStyle] = useMapStyle();
+  const [colors, setColors] = useMapColors();
 
   return (
     <Card>
@@ -61,16 +61,25 @@ export function JobMapCard({ map, onOpen }: { map: JobMap; onOpen: (id: number) 
         <CardDescription>{summary(map)}</CardDescription>
         {map.points.length > 0 && (
           <CardAction>
-            <Select value={mapStyle} onValueChange={(value) => isMapStyle(value) && setMapStyle(value)}>
-              <SelectTrigger size="sm" aria-label="Map style" className="w-32">
+            <Select value={colors} onValueChange={(value) => isMapColors(value) && setColors(value)}>
+              <SelectTrigger size="sm" aria-label="Map colors" className="w-36">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent align="end">
-                {MAP_STYLES.map((s) => (
-                  <SelectItem key={s.id} value={s.id}>
-                    {s.label}
-                  </SelectItem>
-                ))}
+                {MAP_COLORS.map((c) => {
+                  const [land, water] = swatch(c.id);
+                  return (
+                    <SelectItem key={c.id} value={c.id}>
+                      {/* Half land, half water: a preview of the scheme. */}
+                      <span
+                        aria-hidden="true"
+                        className="size-3.5 rounded-full border"
+                        style={{ background: `linear-gradient(135deg, ${land} 50%, ${water} 50%)` }}
+                      />
+                      {c.label}
+                    </SelectItem>
+                  );
+                })}
               </SelectContent>
             </Select>
           </CardAction>
@@ -83,7 +92,7 @@ export function JobMapCard({ map, onOpen }: { map: JobMap; onOpen: (id: number) 
           </p>
         ) : (
           <>
-            <LeafletMap points={map.points} mapStyle={mapStyle} onOpen={onOpen} />
+            <LeafletMap points={map.points} colors={colors} onOpen={onOpen} />
             <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground" aria-label="Pin colors">
               {STATUSES.map((status) => (
                 <li key={status} className="flex items-center gap-1.5">

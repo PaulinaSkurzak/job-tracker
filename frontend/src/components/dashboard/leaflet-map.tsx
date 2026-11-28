@@ -7,7 +7,7 @@ import { useTheme } from "next-themes";
 import { CircleMarker, MapContainer, Popup, TileLayer } from "react-leaflet";
 
 import { STATUS_LABELS } from "@/lib/board";
-import { bestStatus, pinRadius, STATUS_COLOR, type MapPoint, type MapStyle } from "@/lib/job-map";
+import { bestStatus, duotoneTables, pinRadius, STATUS_COLOR, type MapColors, type MapPoint } from "@/lib/job-map";
 
 /**
  * The Leaflet map itself. Leaflet needs `window`, so this file is only loaded in the browser
@@ -16,39 +16,61 @@ import { bestStatus, pinRadius, STATUS_COLOR, type MapPoint, type MapStyle } fro
  * Pins are CircleMarkers (SVG circles) rather than Leaflet's image markers: no icon files to bundle, and the
  * color and size can show status and count.
  *
- * Map tiles come from Esri's public basemaps, which need no API key. Each style is a base layer, plus a
- * transparent layer of place names on top where the base has none:
- * - Grey (default): "Light/Dark Gray Canvas", following the app theme, so the colored pins stand out.
- * - Streets: the regular colored road map.
- * - Satellite: aerial imagery with place names.
+ * Map tiles: Esri's "Light/Dark Gray Canvas" (no API key), following the app theme: a plain grey base plus a
+ * transparent layer of place names. The chosen color scheme recolors both through an SVG filter (see
+ * duotoneTables in lib/job-map.ts); the pins sit in a separate layer, so they keep their status colors.
  */
-const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services";
-const tiles = (service: string) => `${ESRI}/${service}/MapServer/tile/{z}/{y}/{x}`;
+const CANVAS = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas";
+const tiles = (service: string) => `${CANVAS}/${service}/MapServer/tile/{z}/{y}/{x}`;
+const LAYERS = {
+  light: { base: tiles("World_Light_Gray_Base"), labels: tiles("World_Light_Gray_Reference") },
+  dark: { base: tiles("World_Dark_Gray_Base"), labels: tiles("World_Dark_Gray_Reference") },
+};
+const ATTRIBUTION = "Tiles &copy; Esri &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap contributors";
+const FILTER_ID = "job-map-colors";
 
-function layersFor(style: MapStyle, theme: "light" | "dark"): { base: string; labels?: string } {
-  if (style === "streets") return { base: tiles("World_Street_Map") };
-  if (style === "satellite") return { base: tiles("World_Imagery"), labels: tiles("Reference/World_Boundaries_and_Places") };
-  return theme === "dark"
-    ? { base: tiles("Canvas/World_Dark_Gray_Base"), labels: tiles("Canvas/World_Dark_Gray_Reference") }
-    : { base: tiles("Canvas/World_Light_Gray_Base"), labels: tiles("Canvas/World_Light_Gray_Reference") };
+/**
+ * The recoloring filter: first turn each pixel into its brightness (grey), then look that brightness up in one
+ * table per color channel. color-interpolation-filters="sRGB" makes the math match the measured tile colors.
+ */
+function DuotoneFilter({ tables }: { tables: [string, string, string] }) {
+  const [r, g, b] = tables;
+  return (
+    <svg aria-hidden="true" width="0" height="0" className="absolute">
+      <filter id={FILTER_ID} colorInterpolationFilters="sRGB">
+        <feColorMatrix
+          type="matrix"
+          values="0.2126 0.7152 0.0722 0 0  0.2126 0.7152 0.0722 0 0  0.2126 0.7152 0.0722 0 0  0 0 0 1 0"
+        />
+        <feComponentTransfer>
+          <feFuncR type="table" tableValues={r} />
+          <feFuncG type="table" tableValues={g} />
+          <feFuncB type="table" tableValues={b} />
+        </feComponentTransfer>
+      </filter>
+    </svg>
+  );
 }
-
-const ATTRIBUTION = "Tiles &copy; Esri &mdash; Esri, HERE, Garmin, Maxar, &copy; OpenStreetMap contributors";
 
 export default function LeafletMap({
   points,
-  mapStyle,
+  colors,
   onOpen,
 }: {
   points: MapPoint[];
-  mapStyle: MapStyle;
+  colors: MapColors;
   onOpen: (id: number) => void;
 }) {
   const bounds = latLngBounds(points.map((p) => [p.latitude, p.longitude]));
   const theme = useTheme().resolvedTheme === "dark" ? "dark" : "light";
-  const layers = layersFor(mapStyle, theme);
+  const layers = LAYERS[theme];
+  const tables = duotoneTables(colors, theme);
 
   return (
+    // The filter is applied through a CSS variable on this wrapper (see .job-map in globals.css), because
+    // Leaflet only reads MapContainer's props once, when the map is created.
+    <div className="relative" style={{ "--job-map-filter": tables ? `url(#${FILTER_ID})` : "none" } as React.CSSProperties}>
+      {tables && <DuotoneFilter key={`${colors}-${theme}`} tables={tables} />}
     <MapContainer
       // Start zoomed out to the region (zoom 6 shows roughly New England) so nearby cities have context.
       // Several places: fit them all, but never zoom in closer than that regional view.
@@ -58,9 +80,9 @@ export default function LeafletMap({
       scrollWheelZoom={false} // scrolling the dashboard shouldn't zoom the map; use the +/- buttons or pinch
       className="job-map h-[28rem] w-full rounded-lg"
     >
-      {/* key = the URL: Leaflet doesn't swap tile URLs in place, so a style or theme change remounts the layer. */}
+      {/* key = the URL: Leaflet doesn't swap tile URLs in place, so a theme change remounts the layers. */}
       <TileLayer key={layers.base} attribution={ATTRIBUTION} url={layers.base} maxZoom={16} />
-      {layers.labels && <TileLayer key={layers.labels} url={layers.labels} maxZoom={16} />}
+      <TileLayer key={layers.labels} url={layers.labels} maxZoom={16} />
       {points.map((point) => {
         const status = bestStatus(point);
         return (
@@ -87,5 +109,6 @@ export default function LeafletMap({
         );
       })}
     </MapContainer>
+    </div>
   );
 }
