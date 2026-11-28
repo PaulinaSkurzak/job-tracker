@@ -9,8 +9,8 @@ from django.conf import settings
 from django.db.models import Avg, Count, Max, Min, Q
 from django.utils import timezone
 
-from . import services
-from .models import Application, Interaction
+from . import geocoding, services
+from .models import Application, Interaction, Place
 
 REMINDER_WINDOW_DAYS = 14  # follow-ups and deadlines this many days ahead are shown
 QUIET_AFTER_DAYS = 14  # an application with no status change for this long has "gone quiet"
@@ -137,6 +137,32 @@ def gone_quiet(now):
     ]
 
 
+def job_map():
+    """Applications grouped by place, for the dashboard map. Reads saved lookups only; never calls the network.
+
+    Applications whose location is blank, remote-only, not found, or not looked up yet are listed in
+    `unplaced`, so the map can say what it is leaving out.
+    """
+    applications = Application.objects.select_related("company").order_by("company__name", "role_title")
+    keyed = [(geocoding.place_key(a.location), a) for a in applications]
+    places = {
+        p.query: p
+        for p in Place.objects.filter(query__in={key for key, _ in keyed}, latitude__isnull=False)
+    }
+    points, unplaced = {}, []
+    for key, a in keyed:
+        item = {"id": a.id, "role_title": a.role_title, "company_name": a.company.name, "status": a.status}
+        place = places.get(key)
+        if place is None:
+            unplaced.append({**item, "location": a.location})
+            continue
+        point = points.setdefault(
+            key, {"location": a.location, "latitude": place.latitude, "longitude": place.longitude, "applications": []}
+        )
+        point["applications"].append(item)
+    return {"points": list(points.values()), "unplaced": unplaced}
+
+
 def dashboard(now=None):
     now = now or timezone.now()
     today = timezone.localdate(now)
@@ -150,4 +176,5 @@ def dashboard(now=None):
         "follow_ups": follow_ups(today),
         "deadlines": deadlines(today),
         "gone_quiet": gone_quiet(now),
+        "job_map": job_map(),
     }

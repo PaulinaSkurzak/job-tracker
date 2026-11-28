@@ -10,6 +10,12 @@ import { renderWithProviders } from "@/test/render";
 import { DashboardPage } from "./dashboard-page";
 
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { error: vi.fn() }) }));
+// Leaflet needs a real browser layout; a stand-in lists the pins so tests can check what the map receives.
+vi.mock("@/components/dashboard/leaflet-map", () => ({
+  default: ({ points }: { points: { location: string }[] }) => (
+    <ul aria-label="Map pins">{points.map((p) => <li key={p.location}>{p.location}</li>)}</ul>
+  ),
+}));
 
 const DATA: Dashboard = {
   today: "2026-11-26",
@@ -39,6 +45,17 @@ const DATA: Dashboard = {
   ],
   deadlines: [{ id: 1, role_title: "Data Science Co-op", company_name: "Northwind Bio", deadline: "2026-11-30", days_until: 4, match_score: 74 }],
   gone_quiet: [{ id: 7, role_title: "Data Science Co-op", company_name: "Harbor Insurance", status: "applied", date_applied: "2026-11-10", days_quiet: 16 }],
+  job_map: {
+    points: [
+      {
+        location: "Needham, MA",
+        latitude: 42.28,
+        longitude: -71.23,
+        applications: [{ id: 1, role_title: "Data Science Co-op", company_name: "Northwind Bio", status: "saved" }],
+      },
+    ],
+    unplaced: [{ id: 7, role_title: "Data Science Co-op", company_name: "Harbor Insurance", status: "applied", location: "Remote" }],
+  },
 };
 
 /** A fake server that remembers PATCHes, so the refetch after a change returns the changed data (like Django). */
@@ -131,6 +148,15 @@ describe("DashboardPage", () => {
     expect(await screen.findByText("Priya Natarajan")).toBeInTheDocument();
   });
 
+  it("maps applications by place and lists the ones it can't place", async () => {
+    fakeApi({ "GET /api/dashboard/": json(DATA) });
+    renderPage();
+
+    expect(await screen.findByText("1 application in 1 place · 1 not on the map")).toBeInTheDocument();
+    expect(within(await screen.findByRole("list", { name: "Map pins" })).getByText("Needham, MA")).toBeInTheDocument();
+    expect(screen.getByText(/Not on the map/).parentElement).toHaveTextContent("Data Science Co-op · Harbor Insurance (Remote)");
+  });
+
   it("shows friendly empty states", async () => {
     fakeApi({
       "GET /api/dashboard/": json({
@@ -140,6 +166,7 @@ describe("DashboardPage", () => {
         follow_ups: [],
         deadlines: [],
         gone_quiet: [],
+        job_map: { points: [], unplaced: [] },
       }),
     });
     renderPage();
@@ -148,6 +175,7 @@ describe("DashboardPage", () => {
     expect(screen.getByText(/All caught up/)).toBeInTheDocument();
     expect(screen.getByText(/the funnel starts filling in/)).toBeInTheDocument();
     expect(screen.getByText("Add a resume to score postings")).toBeInTheDocument();
+    expect(screen.getByText(/to an application to see it on the map/)).toBeInTheDocument();
     expect(screen.getByText(/No deadlines/)).toBeInTheDocument();
     expect(screen.getByText(/Nothing has gone quiet/)).toBeInTheDocument();
   });

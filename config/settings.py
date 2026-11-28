@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
 import os
+import sys
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -145,6 +146,10 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
+
+# Look up application locations on OpenStreetMap for the dashboard map (tracker/geocoding.py). Off while
+# tests run, so the test suite never depends on the network; geocoding tests switch it on with a fake lookup.
+GEOCODING_ENABLED = os.environ.get("GEOCODING_ENABLED", "1") == "1" and sys.argv[1:2] != ["test"]
 
 # Target number of applications per week, shown on the dashboard chart and stat tile.
 WEEKLY_APPLICATION_GOAL = int(os.environ.get("WEEKLY_APPLICATION_GOAL", "5"))

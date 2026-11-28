@@ -131,3 +131,19 @@
     @apply font-sans;
   }
 }
+/* Dashboard map (components/dashboard/leaflet-map.tsx) */
+.job-map {
+  /* Leaflet's panes use z-index 400-700; isolate them so the map never draws over dialogs and side panels. */
+  isolation: isolate;
+  z-index: 0;
+  font: inherit;
+}
+.job-map .leaflet-popup-content-wrapper,
+.job-map .leaflet-popup-tip {
+  background: var(--popover);
+  color: var(--popover-foreground);
+}
+/* OpenStreetMap has no dark tiles; inverting the light ones (and turning the hues back) is the usual stand-in. */
+.dark .job-map .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.9);
+}

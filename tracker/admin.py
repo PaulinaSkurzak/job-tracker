@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Application, Company, Contact, Interaction, Resume, StatusChange
+from .models import Application, Company, Contact, Interaction, Place, Resume, StatusChange
 
 
 class StatusChangeInline(admin.TabularInline):
@@ -43,3 +43,14 @@ class InteractionAdmin(admin.ModelAdmin):
 @admin.register(Resume)
 class ResumeAdmin(admin.ModelAdmin):
     list_display = ["name", "is_active", "created_at"]
+
+
+@admin.register(Place)
+class PlaceAdmin(admin.ModelAdmin):
+    """Saved location lookups. To fix a wrong pin, correct the latitude/longitude here, or delete the row and
+    run `manage.py geocode_locations` to look it up again."""
+
+    list_display = ["query", "latitude", "longitude", "display_name", "looked_up_at"]
+    search_fields = ["query", "display_name"]
+    readonly_fields = ["looked_up_at"]
+

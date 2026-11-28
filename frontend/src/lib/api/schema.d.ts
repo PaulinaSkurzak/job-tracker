@@ -422,6 +422,7 @@ export interface components {
             follow_ups: components["schemas"]["FollowUp"][];
             deadlines: components["schemas"]["Deadline"][];
             gone_quiet: components["schemas"]["QuietApplication"][];
+            job_map: components["schemas"]["JobMap"];
         };
         DashboardStats: {
             /** @description Applied, Screen / OA, Interview or Offer */
@@ -476,6 +477,10 @@ export interface components {
             follow_up_date?: string | null;
             follow_up_done?: boolean;
         };
+        JobMap: {
+            points: components["schemas"]["MapPoint"][];
+            unplaced: components["schemas"]["UnplacedApplication"][];
+        };
         /**
          * @description * `coffee_chat` - Coffee chat
          *     * `email` - Email
@@ -487,6 +492,21 @@ export interface components {
         Login: {
             username: string;
             password: string;
+        };
+        MapApplication: {
+            id: number;
+            role_title: string;
+            company_name: string;
+            status: components["schemas"]["ApplicationStatus"];
+        };
+        MapPoint: {
+            /** @description As typed on the first application at this place */
+            location: string;
+            /** Format: double */
+            latitude: number;
+            /** Format: double */
+            longitude: number;
+            applications: components["schemas"]["MapApplication"][];
         };
         MatchRequest: {
             job_description: string;
@@ -611,6 +631,14 @@ export interface components {
             to_status: components["schemas"]["ApplicationStatus"];
             /** Format: date-time */
             readonly changed_at: string;
+        };
+        UnplacedApplication: {
+            id: number;
+            role_title: string;
+            company_name: string;
+            status: components["schemas"]["ApplicationStatus"];
+            /** @description Blank, remote, or a place the map service did not find */
+            location: string;
         };
         User: {
             id: number;

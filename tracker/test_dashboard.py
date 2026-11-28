@@ -171,7 +171,7 @@ class DashboardEndpointTests(TestCase):
         app(status="applied", date_applied=timezone.localdate())
         body = client.get(reverse("api_dashboard")).json()
         self.assertEqual(
-            set(body), {"today", "stats", "funnel", "weekly", "follow_ups", "deadlines", "gone_quiet"}
+            set(body), {"today", "stats", "funnel", "weekly", "follow_ups", "deadlines", "gone_quiet", "job_map"}
         )
         self.assertEqual(body["stats"]["applied_this_week"], 1)
         self.assertEqual([stage["label"] for stage in body["funnel"]], ["Applied", "Screen / OA", "Interview", "Offer"])
