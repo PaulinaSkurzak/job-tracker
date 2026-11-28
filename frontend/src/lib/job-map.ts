@@ -37,3 +37,14 @@ export function summary(map: JobMap): string {
   if (map.unplaced.length) parts.push(`${map.unplaced.length} not on the map`);
   return parts.join(" · ");
 }
+
+/** Map styles to choose from on the dashboard card. Grey is the default because pins stand out best on it. */
+export const MAP_STYLES = [
+  { id: "grey", label: "Grey" },
+  { id: "streets", label: "Streets" },
+  { id: "satellite", label: "Satellite" },
+] as const;
+export type MapStyle = (typeof MAP_STYLES)[number]["id"];
+
+export const isMapStyle = (value: unknown): value is MapStyle => MAP_STYLES.some((s) => s.id === value);
+

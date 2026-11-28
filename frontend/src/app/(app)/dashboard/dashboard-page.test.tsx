@@ -12,8 +12,8 @@ import { DashboardPage } from "./dashboard-page";
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { error: vi.fn() }) }));
 // Leaflet needs a real browser layout; a stand-in lists the pins so tests can check what the map receives.
 vi.mock("@/components/dashboard/leaflet-map", () => ({
-  default: ({ points }: { points: { location: string }[] }) => (
-    <ul aria-label="Map pins">{points.map((p) => <li key={p.location}>{p.location}</li>)}</ul>
+  default: ({ points, mapStyle }: { points: { location: string }[]; mapStyle: string }) => (
+    <ul aria-label="Map pins" data-style={mapStyle}>{points.map((p) => <li key={p.location}>{p.location}</li>)}</ul>
   ),
 }));
 
@@ -155,6 +155,22 @@ describe("DashboardPage", () => {
     expect(await screen.findByText("1 application in 1 place · 1 not on the map")).toBeInTheDocument();
     expect(within(await screen.findByRole("list", { name: "Map pins" })).getByText("Needham, MA")).toBeInTheDocument();
     expect(screen.getByText(/Not on the map/).parentElement).toHaveTextContent("Data Science Co-op · Harbor Insurance (Remote)");
+  });
+
+  it("switches the map style and remembers it", async () => {
+    localStorage.clear();
+    fakeApi({ "GET /api/dashboard/": json(DATA) });
+    const { unmount } = renderPage();
+    const pins = await screen.findByRole("list", { name: "Map pins" });
+    expect(pins).toHaveAttribute("data-style", "grey");
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Map style" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Satellite" }));
+    expect(screen.getByRole("list", { name: "Map pins" })).toHaveAttribute("data-style", "satellite");
+
+    unmount();
+    renderPage();
+    await waitFor(() => expect(screen.getByRole("list", { name: "Map pins" })).toHaveAttribute("data-style", "satellite"));
   });
 
   it("shows friendly empty states", async () => {
