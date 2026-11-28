@@ -145,8 +145,8 @@
 }
 /* The map background before tiles load, matching each basemap so there is no white flash in dark mode. */
 .job-map.leaflet-container {
-  background: #f5f5f3;
+  background: #e8e8e8;
 }
 .dark .job-map.leaflet-container {
-  background: #262626;
+  background: #2b2b2b;
 }

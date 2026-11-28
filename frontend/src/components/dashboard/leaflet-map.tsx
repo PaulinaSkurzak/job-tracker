@@ -16,15 +16,22 @@ import { bestStatus, pinRadius, STATUS_COLOR, type MapPoint } from "@/lib/job-ma
  * Pins are CircleMarkers (SVG circles) rather than Leaflet's image markers: no icon files to bundle, and the
  * color and size can show status and count.
  *
- * Map style: CARTO's "Positron" (light) and "Dark Matter" (dark) basemaps, plain grey maps built from
- * OpenStreetMap data, so the colored pins stand out instead of competing with terrain and road colors.
+ * Map style: Esri's "Light Gray Canvas" and "Dark Gray Canvas", plain grey maps that need no API key, so the
+ * colored pins stand out instead of competing with terrain and road colors. Each is two layers: the grey base,
+ * and a transparent layer of place names on top of it.
  */
+const CANVAS = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas";
 const BASEMAP = {
-  light: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
-  dark: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
+  light: {
+    base: `${CANVAS}/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}`,
+    labels: `${CANVAS}/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}`,
+  },
+  dark: {
+    base: `${CANVAS}/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}`,
+    labels: `${CANVAS}/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}`,
+  },
 };
-const ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
+const ATTRIBUTION = "Tiles &copy; Esri &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap contributors";
 
 export default function LeafletMap({ points, onOpen }: { points: MapPoint[]; onOpen: (id: number) => void }) {
   const bounds = latLngBounds(points.map((p) => [p.latitude, p.longitude]));
@@ -41,7 +48,8 @@ export default function LeafletMap({ points, onOpen }: { points: MapPoint[]; onO
       className="job-map h-[28rem] w-full rounded-lg"
     >
       {/* key: Leaflet doesn't swap tile URLs in place, so a theme change remounts the layer. */}
-      <TileLayer key={theme} attribution={ATTRIBUTION} url={BASEMAP[theme]} subdomains="abcd" />
+      <TileLayer key={`${theme}-base`} attribution={ATTRIBUTION} url={BASEMAP[theme].base} maxZoom={16} />
+      <TileLayer key={`${theme}-labels`} url={BASEMAP[theme].labels} maxZoom={16} />
       {points.map((point) => {
         const status = bestStatus(point);
         return (
