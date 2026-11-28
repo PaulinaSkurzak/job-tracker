@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { fakeApi, json, type Recorded } from "@/test/fake-api";
 import { makeApplication } from "@/test/fixtures";
 
-import { MatchPage } from "./match-page";
+import { MatchTab } from "./match-tab";
 
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }) }));
 
@@ -41,7 +41,7 @@ function renderPage(routes: Parameters<typeof fakeApi>[0] = {}) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   render(
     <QueryClientProvider client={queryClient}>
-      <MatchPage />
+      <MatchTab />
     </QueryClientProvider>,
   );
   return calls;
@@ -49,7 +49,7 @@ function renderPage(routes: Parameters<typeof fakeApi>[0] = {}) {
 
 const matchCalls = (calls: Recorded[]) => calls.filter((c) => c.path === "/api/match/");
 
-describe("MatchPage", () => {
+describe("MatchTab", () => {
   it("scores once typing pauses, not on every keystroke", async () => {
     const calls = renderPage();
     await userEvent.type(screen.getByLabelText("Text"), JD);
@@ -94,7 +94,7 @@ describe("MatchPage", () => {
 
   it("points to the Resumes page when there are no resumes", async () => {
     renderPage({ "GET /api/resumes/": json([]) });
-    expect(await screen.findByRole("link", { name: "Go to Resumes" })).toHaveAttribute("href", "/resumes");
+    expect(await screen.findByRole("link", { name: "Add a resume" })).toHaveAttribute("href", "/resumes?tab=manage");
   });
 
   it("loads an application's description and saves edits back to it", async () => {

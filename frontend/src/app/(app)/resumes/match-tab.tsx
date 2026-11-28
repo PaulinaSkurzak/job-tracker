@@ -39,7 +39,7 @@ function Chips({ skills, tone }: { skills: string[]; tone: "have" | "missing" })
   );
 }
 
-export function MatchPage() {
+export function MatchTab() {
   const [text, setText] = useState("");
   const [source, setSource] = useState<string>(PASTE); // an application id, or "paste"
   const [loadedText, setLoadedText] = useState(""); // the application's description as loaded, to detect edits
@@ -71,24 +71,18 @@ export function MatchPage() {
 
   if (resumes && resumes.length === 0) {
     return (
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">Resume match</h1>
-        <p className="text-muted-foreground">
-          Add a resume first, then paste a job description here to see which skills match.{" "}
-          <Link href="/resumes" className="underline">
-            Go to Resumes
-          </Link>
-        </p>
-      </div>
+      <p className="text-muted-foreground">
+        Add a resume first, then paste a job description here to see which skills match.{" "}
+        <Link href="/resumes?tab=manage" className="underline">
+          Add a resume
+        </Link>
+      </p>
     );
   }
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Resume match</h1>
-        <p className="text-sm text-muted-foreground">The score updates as you type. Skills are highlighted in the posting.</p>
-      </div>
+      <p className="text-sm text-muted-foreground">The score updates as you type. Skills are highlighted in the posting.</p>
 
       <div className="grid items-start gap-4 lg:grid-cols-5">
         <Card className="lg:col-span-3">
