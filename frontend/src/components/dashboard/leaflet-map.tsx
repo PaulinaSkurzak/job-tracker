@@ -3,6 +3,7 @@
 import "leaflet/dist/leaflet.css";
 
 import { latLngBounds } from "leaflet";
+import { useTheme } from "next-themes";
 import { CircleMarker, MapContainer, Popup, TileLayer } from "react-leaflet";
 
 import { STATUS_LABELS } from "@/lib/board";
@@ -14,9 +15,20 @@ import { bestStatus, pinRadius, STATUS_COLOR, type MapPoint } from "@/lib/job-ma
  *
  * Pins are CircleMarkers (SVG circles) rather than Leaflet's image markers: no icon files to bundle, and the
  * color and size can show status and count.
+ *
+ * Map style: CARTO's "Positron" (light) and "Dark Matter" (dark) basemaps, plain grey maps built from
+ * OpenStreetMap data, so the colored pins stand out instead of competing with terrain and road colors.
  */
+const BASEMAP = {
+  light: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
+  dark: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
+};
+const ATTRIBUTION =
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
+
 export default function LeafletMap({ points, onOpen }: { points: MapPoint[]; onOpen: (id: number) => void }) {
   const bounds = latLngBounds(points.map((p) => [p.latitude, p.longitude]));
+  const theme = useTheme().resolvedTheme === "dark" ? "dark" : "light";
 
   return (
     <MapContainer
@@ -28,10 +40,8 @@ export default function LeafletMap({ points, onOpen }: { points: MapPoint[]; onO
       scrollWheelZoom={false} // scrolling the dashboard shouldn't zoom the map; use the +/- buttons or pinch
       className="job-map h-[28rem] w-full rounded-lg"
     >
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-      />
+      {/* key: Leaflet doesn't swap tile URLs in place, so a theme change remounts the layer. */}
+      <TileLayer key={theme} attribution={ATTRIBUTION} url={BASEMAP[theme]} subdomains="abcd" />
       {points.map((point) => {
         const status = bestStatus(point);
         return (

@@ -143,7 +143,10 @@
   background: var(--popover);
   color: var(--popover-foreground);
 }
-/* OpenStreetMap has no dark tiles; inverting the light ones (and turning the hues back) is the usual stand-in. */
-.dark .job-map .leaflet-tile-pane {
-  filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.9);
+/* The map background before tiles load, matching each basemap so there is no white flash in dark mode. */
+.job-map.leaflet-container {
+  background: #f5f5f3;
+}
+.dark .job-map.leaflet-container {
+  background: #262626;
 }
