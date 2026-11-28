@@ -131,3 +131,26 @@
     @apply font-sans;
   }
 }
+/* Dashboard map (components/dashboard/leaflet-map.tsx) */
+.job-map {
+  /* Leaflet's panes use z-index 400-700; isolate them so the map never draws over dialogs and side panels. */
+  isolation: isolate;
+  z-index: 0;
+  font: inherit;
+}
+/* Map color scheme: the wrapper in leaflet-map.tsx sets --job-map-filter to the recoloring filter, or none. */
+.job-map .leaflet-tile-pane {
+  filter: var(--job-map-filter, none);
+}
+.job-map .leaflet-popup-content-wrapper,
+.job-map .leaflet-popup-tip {
+  background: var(--popover);
+  color: var(--popover-foreground);
+}
+/* The map background before tiles load, matching each basemap so there is no white flash in dark mode. */
+.job-map.leaflet-container {
+  background: #e8e8e8;
+}
+.dark .job-map.leaflet-container {
+  background: #2b2b2b;
+}

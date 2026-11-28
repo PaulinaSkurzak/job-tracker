@@ -7,6 +7,7 @@ import { useApplicationDialog } from "@/components/applications/application-dial
 import { ApplicationSheet } from "@/components/board/application-sheet";
 import { FollowUpsTable } from "@/components/dashboard/follow-ups-table";
 import { Funnel } from "@/components/dashboard/funnel";
+import { JobMapCard } from "@/components/dashboard/job-map-card";
 import { Deadlines, GoneQuiet } from "@/components/dashboard/side-lists";
 import { StatTiles } from "@/components/dashboard/stat-tiles";
 import { WeeklyChart } from "@/components/dashboard/weekly-chart";
@@ -63,6 +64,8 @@ export function DashboardPage() {
       </div>
 
       <StatTiles stats={data.stats} />
+
+      <JobMapCard map={data.job_map} onOpen={setOpenId} />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <WeeklyChart weekly={data.weekly} goal={data.stats.weekly_goal} />

@@ -6,7 +6,7 @@ for anything that changes data: this API, the Django admin, or a management comm
 
 from rest_framework import serializers
 
-from .. import services
+from .. import geocoding, services
 from ..models import Application, Company, Contact, Interaction, Resume, StatusChange
 
 
@@ -69,7 +69,11 @@ class ApplicationSerializer(serializers.ModelSerializer):
             "job_description", self.instance.job_description if self.instance else ""
         )
         kwargs["match_score"] = services.score_for(description, services.active_resume())
-        return super().save(**kwargs)
+        application = super().save(**kwargs)
+        # Look the location up now, so the dashboard map never waits on the network. A failed lookup is
+        # retried on the next save or by `manage.py geocode_locations`; it never stops the save.
+        geocoding.place_for(application.location)
+        return application
 
 
 class ApplicationDetailSerializer(ApplicationSerializer):
@@ -238,6 +242,29 @@ class QuietApplicationSerializer(serializers.Serializer):
     days_quiet = serializers.IntegerField()
 
 
+class MapApplicationSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    role_title = serializers.CharField()
+    company_name = serializers.CharField()
+    status = serializers.ChoiceField(choices=Application.Status.choices)
+
+
+class MapPointSerializer(serializers.Serializer):
+    location = serializers.CharField(help_text="As typed on the first application at this place")
+    latitude = serializers.FloatField()
+    longitude = serializers.FloatField()
+    applications = MapApplicationSerializer(many=True)
+
+
+class UnplacedApplicationSerializer(MapApplicationSerializer):
+    location = serializers.CharField(help_text="Blank, remote, or a place the map service did not find")
+
+
+class JobMapSerializer(serializers.Serializer):
+    points = MapPointSerializer(many=True)
+    unplaced = UnplacedApplicationSerializer(many=True)
+
+
 class DashboardSerializer(serializers.Serializer):
     today = serializers.DateField()
     stats = DashboardStatsSerializer()
@@ -246,3 +273,4 @@ class DashboardSerializer(serializers.Serializer):
     follow_ups = FollowUpSerializer(many=True)
     deadlines = DeadlineSerializer(many=True)
     gone_quiet = QuietApplicationSerializer(many=True)
+    job_map = JobMapSerializer()

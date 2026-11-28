@@ -145,3 +145,21 @@ class Resume(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class Place(models.Model):
+    """A looked-up location: the cache behind the dashboard map (see geocoding.py).
+
+    One row per distinct cleaned location text, so "Boston, MA" is looked up once however many applications
+    use it. Empty coordinates mean the lookup found nothing; the row stops the same text being asked about again.
+    """
+
+    query = models.CharField(max_length=200, unique=True, help_text="Cleaned, lowercased location text")
+    latitude = models.FloatField(null=True, blank=True)
+    longitude = models.FloatField(null=True, blank=True)
+    display_name = models.CharField(max_length=500, blank=True, help_text="What the map service matched")
+    looked_up_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.query
+
