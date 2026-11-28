@@ -17,9 +17,9 @@ Co-op applications open in a short window and quickly turn into dozens of roles.
 - **Board:** seven status columns. Drag cards with the mouse or the keyboard (Space to pick up, arrow keys to move, Space to drop). Moves show instantly, roll back with an explanation if the server rejects them, and offer **Undo**. Click a card for its status history.
 - **Dashboard:** stat tiles, applications per week against a weekly goal, a pipeline funnel built from status history, follow-ups with **Done** and **Snooze**, saved roles closing soon, and applications that have **gone quiet** (no status change for 14+ days).
 - **Contacts:** a sortable, filterable table; each contact has a timeline of interactions with follow-up dates.
-- **Resume match:** paste a posting and the score updates as you type. Skills are highlighted in the text (green if your resume has them, orange if not), and every resume version is compared side by side.
+- **Resumes:** one page with two tabs. **Match**: paste a posting and the score updates as you type. Skills are highlighted in the text (green if your resume has them, orange if not), and every resume version is compared side by side. **My resumes**: add versions and choose the active one, which every application is scored against.
 - **Save postings from any site:** a "Save to Job Tracker" bookmarklet (set it up at `/capture`). Select the job description on a posting, click the bookmark, and a small window opens with the URL, role and description filled in and a live match score. Nothing is saved until you click Add.
-- **Dark and light themes**, following the operating system by default. **⌘K** opens a command menu.
+- **Dark and light themes**, following the operating system by default. **⌘K** opens a search menu that finds applications, contacts and pages.
 - **Private by design:** single user, and every API endpoint requires a logged-in session.
 
 | Board | Detail panel |

@@ -1,9 +1,6 @@
-import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
-import { MatchPage } from "./match-page";
-
-export const metadata: Metadata = { title: "Resume match" };
-
+/** Resume match is now the first tab of /resumes. Old links and bookmarks still land in the right place. */
 export default function Page() {
-  return <MatchPage />;
+  redirect("/resumes");
 }
