@@ -37,6 +37,22 @@ function renderMenu() {
 }
 
 describe("CommandMenu", () => {
+  it("toggles with Ctrl+K and ignores keydown events that have no key (sent by browser autofill)", async () => {
+    const onOpenChange = vi.fn();
+    renderWithProviders(<CommandMenu open={false} onOpenChange={onOpenChange} />);
+
+    // Like an autofill event: a KeyboardEvent whose `key` is undefined. An error inside a listener is not
+    // thrown back to dispatchEvent; Vitest reports it as an unhandled error and fails the run, which is
+    // what catches a regression here (checked by removing the fix).
+    const autofill = new KeyboardEvent("keydown");
+    Object.defineProperty(autofill, "key", { value: undefined });
+    document.dispatchEvent(autofill);
+    expect(onOpenChange).not.toHaveBeenCalled();
+
+    await userEvent.keyboard("{Control>}k{/Control}");
+    expect(onOpenChange).toHaveBeenCalledWith(true);
+  });
+
   it("finds applications by company and contacts by name", async () => {
     renderMenu();
     const input = screen.getByPlaceholderText("Search applications, contacts, pages…");

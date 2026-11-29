@@ -145,7 +145,7 @@ docker run --rm -u node -e HOME=/tmp -v "$PWD/frontend":/work -w /work node:24-a
 ```
 
 - **Backend, 149 tests:** status history, the funnel, the login flow and CSRF enforcement, a check that every API route requires login, drag-and-drop validation, scoring and rescoring, dashboard date logic pinned to a fixed date, skill-gap counting, skill spans, and the demo-data command.
-- **Frontend, 120 tests** (Vitest + Testing Library): optimistic moves and follow-up actions with rollback and Undo, safe post-login redirects, CSRF handling, sorting with empty values last, skill highlighting, form error display, and every page. Tests run in Boston's time zone so date logic meets daylight saving time.
+- **Frontend, 121 tests** (Vitest + Testing Library): optimistic moves and follow-up actions with rollback and Undo, safe post-login redirects, CSRF handling, sorting with empty values last, skill highlighting, form error display, and every page. Tests run in Boston's time zone so date logic meets daylight saving time.
 - **Checked in a real browser** (Playwright): mouse and keyboard drag-and-drop, Undo and opening cards, and the bookmarklet on a page from another site. This found four bugs that simulated-browser tests could not.
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on every push to `main` and every pull request, in three jobs:
