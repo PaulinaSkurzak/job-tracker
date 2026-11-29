@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import { SkillChips } from "@/components/skill-chips";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -17,27 +18,6 @@ import { useMatch, useResumes } from "@/lib/resumes";
 import { cn } from "@/lib/utils";
 
 const PASTE = "paste";
-
-function Chips({ skills, tone }: { skills: string[]; tone: "have" | "missing" }) {
-  if (skills.length === 0) return <p className="text-sm text-muted-foreground">None</p>;
-  return (
-    <ul className="flex flex-wrap gap-1.5">
-      {skills.map((skill) => (
-        <li
-          key={skill}
-          className={cn(
-            "rounded-md px-2 py-0.5 text-sm font-medium",
-            tone === "have"
-              ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200"
-              : "bg-orange-100 text-orange-900 dark:bg-orange-950 dark:text-orange-200",
-          )}
-        >
-          {skill}
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 export function MatchTab() {
   const [text, setText] = useState("");
@@ -212,11 +192,11 @@ export function MatchTab() {
                   </div>
                   <div>
                     <h2 className="mb-1.5 text-sm font-medium">Missing</h2>
-                    <Chips skills={active.missing} tone="missing" />
+                    <SkillChips skills={active.missing} tone="missing" />
                   </div>
                   <div>
                     <h2 className="mb-1.5 text-sm font-medium">In your resume</h2>
-                    <Chips skills={active.matched} tone="have" />
+                    <SkillChips skills={active.matched} tone="have" />
                   </div>
                 </>
               ) : null}

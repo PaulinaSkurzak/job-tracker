@@ -1,6 +1,7 @@
 "use client";
 
 import { ExternalLinkIcon, PencilIcon, Trash2Icon } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -15,6 +16,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { SkillChips } from "@/components/skill-chips";
 
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -84,6 +86,35 @@ export function ApplicationSheet({ id, onClose }: { id: number | null; onClose: 
                       : "Not set"}
                 </Field>
               </div>
+
+              <section aria-labelledby="sheet-skills">
+                <h3 id="sheet-skills" className="mb-1.5 text-sm font-medium">Skills</h3>
+                {application.skills === null ? (
+                  // The API sends null when there is nothing to compare; the description tells us which side is missing.
+                  <p className="text-sm text-muted-foreground">
+                    {application.job_description?.trim() ? (
+                      <>
+                        <Link href="/resumes" className="underline">Make a resume active</Link> to compare it with this posting.
+                      </>
+                    ) : (
+                      "Add the job description to see which skills it asks for."
+                    )}
+                  </p>
+                ) : application.skills.matched.length + application.skills.missing.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">The job description mentions no skills the matcher knows.</p>
+                ) : (
+                  <div className="flex flex-col gap-2.5">
+                    <div>
+                      <h4 className="mb-1 text-xs text-muted-foreground">Missing from your resume</h4>
+                      <SkillChips skills={application.skills.missing} tone="missing" />
+                    </div>
+                    <div>
+                      <h4 className="mb-1 text-xs text-muted-foreground">In your resume</h4>
+                      <SkillChips skills={application.skills.matched} tone="have" />
+                    </div>
+                  </div>
+                )}
+              </section>
 
               {application.contacts.length > 0 && (
                 <section>

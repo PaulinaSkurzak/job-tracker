@@ -345,6 +345,14 @@ export interface components {
             job_description?: string;
             readonly status_history: components["schemas"]["StatusChange"][];
             readonly contacts: components["schemas"]["ContactBrief"][];
+            /** @description Skills against the active resume; null without an active resume or a job description */
+            readonly skills: components["schemas"]["ApplicationSkills"] | null;
+        };
+        ApplicationSkills: {
+            /** @description In the job description and the resume */
+            matched: string[];
+            /** @description In the job description, not the resume */
+            missing: string[];
         };
         /**
          * @description * `saved` - Saved
@@ -423,6 +431,7 @@ export interface components {
             deadlines: components["schemas"]["Deadline"][];
             gone_quiet: components["schemas"]["QuietApplication"][];
             job_map: components["schemas"]["JobMap"];
+            skill_gaps: components["schemas"]["SkillGaps"];
         };
         DashboardStats: {
             /** @description Applied, Screen / OA, Interview or Offer */
@@ -561,6 +570,8 @@ export interface components {
             job_description?: string;
             readonly status_history?: components["schemas"]["StatusChange"][];
             readonly contacts?: components["schemas"]["ContactBrief"][];
+            /** @description Skills against the active resume; null without an active resume or a job description */
+            readonly skills?: components["schemas"]["ApplicationSkills"] | null;
         };
         PatchedContactDetail: {
             readonly id?: number;
@@ -618,6 +629,21 @@ export interface components {
             readonly is_active: boolean;
             /** Format: date-time */
             readonly created_at: string;
+        };
+        SkillGap: {
+            skill: string;
+            /** @description How many postings ask for it */
+            postings: number;
+            /** @description Share of postings that ask for it, 0-100 */
+            percent: number;
+        };
+        SkillGaps: {
+            /** @description The active resume; null when none is active */
+            resume_name: string | null;
+            /** @description Postings that mention at least one known skill */
+            postings: number;
+            /** @description Most-requested skills not in the resume, most postings first */
+            missing: components["schemas"]["SkillGap"][];
         };
         SkillSpan: {
             /** @description Index into job_description */

@@ -9,6 +9,7 @@ import { FollowUpsTable } from "@/components/dashboard/follow-ups-table";
 import { Funnel } from "@/components/dashboard/funnel";
 import { JobMapCard } from "@/components/dashboard/job-map-card";
 import { Deadlines, GoneQuiet } from "@/components/dashboard/side-lists";
+import { SkillGaps } from "@/components/dashboard/skill-gaps";
 import { StatTiles } from "@/components/dashboard/stat-tiles";
 import { WeeklyChart } from "@/components/dashboard/weekly-chart";
 import { Button } from "@/components/ui/button";
@@ -78,6 +79,8 @@ export function DashboardPage() {
         <Deadlines deadlines={data.deadlines} onOpen={setOpenId} />
         <GoneQuiet quiet={data.gone_quiet} onOpen={setOpenId} />
       </div>
+
+      <SkillGaps gaps={data.skill_gaps} />
 
       <ApplicationSheet id={openId} onClose={() => setOpenId(null)} />
     </div>

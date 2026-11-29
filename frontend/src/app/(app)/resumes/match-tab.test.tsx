@@ -99,7 +99,7 @@ describe("MatchTab", () => {
 
   it("loads an application's description and saves edits back to it", async () => {
     const calls = renderPage({
-      "GET /api/applications/5/": json({ ...makeApplication({ id: 5 }), job_description: "Python and SQL.", status_history: [], contacts: [] }),
+      "GET /api/applications/5/": json({ ...makeApplication({ id: 5 }), job_description: "Python and SQL.", status_history: [], contacts: [], skills: null }),
       "PATCH /api/applications/5/": json({ ...makeApplication({ id: 5 }), match_score: 67 }),
     });
     await userEvent.click(screen.getByRole("combobox", { name: "Application" }));

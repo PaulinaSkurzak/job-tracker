@@ -980,6 +980,13 @@ components:
           items:
             $ref: '#/components/schemas/ContactBrief'
           readOnly: true
+        skills:
+          allOf:
+          - $ref: '#/components/schemas/ApplicationSkills'
+          nullable: true
+          readOnly: true
+          description: Skills against the active resume; null without an active resume
+            or a job description
       required:
       - company
       - contacts
@@ -988,9 +995,26 @@ components:
       - match_score
       - position
       - role_title
+      - skills
       - status_display
       - status_history
       - updated_at
+    ApplicationSkills:
+      type: object
+      properties:
+        matched:
+          type: array
+          items:
+            type: string
+          description: In the job description and the resume
+        missing:
+          type: array
+          items:
+            type: string
+          description: In the job description, not the resume
+      required:
+      - matched
+      - missing
     ApplicationStatus:
       enum:
       - saved
@@ -1224,12 +1248,15 @@ components:
             $ref: '#/components/schemas/QuietApplication'
         job_map:
           $ref: '#/components/schemas/JobMap'
+        skill_gaps:
+          $ref: '#/components/schemas/SkillGaps'
       required:
       - deadlines
       - follow_ups
       - funnel
       - gone_quiet
       - job_map
+      - skill_gaps
       - stats
       - today
       - weekly
@@ -1595,6 +1622,13 @@ components:
           items:
             $ref: '#/components/schemas/ContactBrief'
           readOnly: true
+        skills:
+          allOf:
+          - $ref: '#/components/schemas/ApplicationSkills'
+          nullable: true
+          readOnly: true
+          description: Skills against the active resume; null without an active resume
+            or a job description
     PatchedContactDetail:
       type: object
       properties:
@@ -1748,6 +1782,40 @@ components:
       - is_active
       - name
       - text
+    SkillGap:
+      type: object
+      properties:
+        skill:
+          type: string
+        postings:
+          type: integer
+          description: How many postings ask for it
+        percent:
+          type: integer
+          description: Share of postings that ask for it, 0-100
+      required:
+      - percent
+      - postings
+      - skill
+    SkillGaps:
+      type: object
+      properties:
+        resume_name:
+          type: string
+          nullable: true
+          description: The active resume; null when none is active
+        postings:
+          type: integer
+          description: Postings that mention at least one known skill
+        missing:
+          type: array
+          items:
+            $ref: '#/components/schemas/SkillGap'
+          description: Most-requested skills not in the resume, most postings first
+      required:
+      - missing
+      - postings
+      - resume_name
     SkillSpan:
       type: object
       properties:

@@ -31,7 +31,7 @@ function renderMenu() {
   fakeApi({
     "GET /api/applications/": json(apps),
     "GET /api/contacts/": json(contacts),
-    "GET /api/applications/1/": json({ ...apps[0], location: "", job_description: "", contacts: [], status_history: [] }),
+    "GET /api/applications/1/": json({ ...apps[0], location: "", job_description: "", contacts: [], status_history: [], skills: null }),
   });
   return renderWithProviders(<CommandMenu open onOpenChange={() => {}} />);
 }
