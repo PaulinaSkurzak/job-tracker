@@ -4,6 +4,7 @@ Business rules (scoring, history, company lookup) live in services.py and models
 for anything that changes data: this API, the Django admin, or a management command.
 """
 
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from .. import geocoding, services
@@ -76,12 +77,33 @@ class ApplicationSerializer(serializers.ModelSerializer):
         return application
 
 
+class ApplicationSkillsSerializer(serializers.Serializer):
+    matched = serializers.ListField(child=serializers.CharField(), help_text="In the job description and the resume")
+    missing = serializers.ListField(child=serializers.CharField(), help_text="In the job description, not the resume")
+
+
 class ApplicationDetailSerializer(ApplicationSerializer):
     status_history = StatusChangeSerializer(source="status_changes", many=True, read_only=True)
     contacts = ContactBriefSerializer(many=True, read_only=True)
+    skills = serializers.SerializerMethodField(
+        help_text="Skills against the active resume; null without an active resume or a job description"
+    )
 
     class Meta(ApplicationSerializer.Meta):
-        fields = ApplicationSerializer.Meta.fields + ["job_description", "status_history", "contacts"]
+        fields = ApplicationSerializer.Meta.fields + ["job_description", "status_history", "contacts", "skills"]
+
+    # Computed on each request, not stored: it is cheap, and it can never go stale when the
+    # resume or the skills vocabulary changes. Only the detail view has it, so the board list stays light.
+    @extend_schema_field(ApplicationSkillsSerializer(allow_null=True))
+    def get_skills(self, application):
+        result = services.match_for(application.job_description, self._resume())
+        return {"matched": result.matched, "missing": result.missing} if result else None
+
+    def _resume(self):
+        # Looked up once per serializer, not once per call.
+        if not hasattr(self, "_active_resume"):
+            self._active_resume = services.active_resume()
+        return self._active_resume
 
 
 class MoveSerializer(serializers.Serializer):
@@ -265,6 +287,18 @@ class JobMapSerializer(serializers.Serializer):
     unplaced = UnplacedApplicationSerializer(many=True)
 
 
+class SkillGapSerializer(serializers.Serializer):
+    skill = serializers.CharField()
+    postings = serializers.IntegerField(help_text="How many postings ask for it")
+    percent = serializers.IntegerField(help_text="Share of postings that ask for it, 0-100")
+
+
+class SkillGapsSerializer(serializers.Serializer):
+    resume_name = serializers.CharField(allow_null=True, help_text="The active resume; null when none is active")
+    postings = serializers.IntegerField(help_text="Postings that mention at least one known skill")
+    missing = SkillGapSerializer(many=True, help_text="Most-requested skills not in the resume, most postings first")
+
+
 class DashboardSerializer(serializers.Serializer):
     today = serializers.DateField()
     stats = DashboardStatsSerializer()
@@ -274,3 +308,4 @@ class DashboardSerializer(serializers.Serializer):
     deadlines = DeadlineSerializer(many=True)
     gone_quiet = QuietApplicationSerializer(many=True)
     job_map = JobMapSerializer()
+    skill_gaps = SkillGapsSerializer()

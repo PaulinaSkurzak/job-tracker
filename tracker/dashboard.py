@@ -3,13 +3,14 @@
 `today` and `now` are parameters (defaulting to the real date) so tests can pin the date.
 """
 
+from collections import Counter
 from datetime import timedelta
 
 from django.conf import settings
 from django.db.models import Avg, Count, Max, Min, Q
 from django.utils import timezone
 
-from . import geocoding, services
+from . import geocoding, matching, services
 from .models import Application, Interaction, Place
 
 REMINDER_WINDOW_DAYS = 14  # follow-ups and deadlines this many days ahead are shown
@@ -19,6 +20,7 @@ WEEKS_SHOWN = 8
 ACTIVE = ["applied", "screen", "interview", "offer"]  # applied and not yet closed
 APPLIED_OR_LATER = ACTIVE  # reaching any of these means "applied", same as the funnel's first stage
 WAITING = ["applied", "screen"]  # statuses where silence from the company means it may need a nudge
+SKILL_GAPS_SHOWN = 10
 
 
 def week_start(day):
@@ -163,6 +165,36 @@ def job_map():
     return {"points": list(points.values()), "unplaced": unplaced}
 
 
+def skill_gaps():
+    """The skills your saved postings ask for most often that the active resume does not mention.
+
+    One posting counts a skill once, however often it repeats it, so the number reads "in 9 of 23 postings".
+    Every application counts, whatever its status: rejected postings still show what the market asks for.
+    The denominator is postings that mention at least one known skill; a posting with none tells us nothing.
+    Computed on each load (one regex pass per posting, milliseconds for a few hundred), so it is never stale.
+    """
+    resume = services.active_resume()
+    if resume is None:
+        return {"resume_name": None, "postings": 0, "missing": []}
+    have = matching.extract_skills(resume.text)
+    counts = Counter()
+    postings = 0
+    for text in Application.objects.exclude(job_description="").values_list("job_description", flat=True):
+        wanted = matching.extract_skills(text)
+        if wanted:
+            postings += 1
+            counts.update(wanted - have)
+    # Most postings first; ties alphabetical so the order is stable between loads.
+    ranked = sorted(counts.items(), key=lambda item: (-item[1], item[0].lower()))[:SKILL_GAPS_SHOWN]
+    return {
+        "resume_name": resume.name,
+        "postings": postings,
+        "missing": [
+            {"skill": skill, "postings": n, "percent": round(100 * n / postings)} for skill, n in ranked
+        ],
+    }
+
+
 def dashboard(now=None):
     now = now or timezone.now()
     today = timezone.localdate(now)
@@ -177,4 +209,5 @@ def dashboard(now=None):
         "deadlines": deadlines(today),
         "gone_quiet": gone_quiet(now),
         "job_map": job_map(),
+        "skill_gaps": skill_gaps(),
     }

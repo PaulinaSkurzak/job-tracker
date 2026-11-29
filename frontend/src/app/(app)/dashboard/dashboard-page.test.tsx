@@ -56,6 +56,14 @@ const DATA: Dashboard = {
     ],
     unplaced: [{ id: 7, role_title: "Data Science Co-op", company_name: "Harbor Insurance", status: "applied", location: "Remote" }],
   },
+  skill_gaps: {
+    resume_name: "Data science resume",
+    postings: 12,
+    missing: [
+      { skill: "Spark", postings: 9, percent: 75 },
+      { skill: "AWS", postings: 4, percent: 33 },
+    ],
+  },
 };
 
 /** A fake server that remembers PATCHes, so the refetch after a change returns the changed data (like Django). */
@@ -99,6 +107,9 @@ describe("DashboardPage", () => {
     expect(screen.getByText("Tomorrow")).toBeInTheDocument();
     expect(screen.getByText("Nov 30 · 4d")).toBeInTheDocument();
     expect(screen.getByText("16 days")).toBeInTheDocument();
+    expect(screen.getByText("Across 12 postings, not mentioned in “Data science resume”")).toBeInTheDocument();
+    expect(screen.getByText("Spark")).toBeInTheDocument();
+    expect(screen.getByText("9 of 12")).toBeInTheDocument();
   });
 
   it("marks a follow-up done immediately, sends the PATCH and offers Undo", async () => {
@@ -183,6 +194,7 @@ describe("DashboardPage", () => {
         deadlines: [],
         gone_quiet: [],
         job_map: { points: [], unplaced: [] },
+        skill_gaps: { resume_name: "Data science resume", postings: 0, missing: [] },
       }),
     });
     renderPage();
@@ -194,5 +206,19 @@ describe("DashboardPage", () => {
     expect(screen.getByText(/to an application to see it on the map/)).toBeInTheDocument();
     expect(screen.getByText(/No deadlines/)).toBeInTheDocument();
     expect(screen.getByText(/Nothing has gone quiet/)).toBeInTheDocument();
+    expect(screen.getByText(/Add job descriptions to your applications/)).toBeInTheDocument();
+  });
+
+  it("asks for an active resume before listing missing skills, and says when none are missing", async () => {
+    const server = (gaps: Dashboard["skill_gaps"]) => fakeApi({ "GET /api/dashboard/": json({ ...DATA, skill_gaps: gaps }) });
+
+    server({ resume_name: null, postings: 0, missing: [] });
+    const { unmount } = renderPage();
+    expect(await screen.findByRole("link", { name: "Make a resume active" })).toHaveAttribute("href", "/resumes");
+    unmount();
+
+    server({ resume_name: "Data science resume", postings: 3, missing: [] });
+    renderPage();
+    expect(await screen.findByText("Your resume mentions every skill your postings ask for.")).toBeInTheDocument();
   });
 });

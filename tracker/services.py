@@ -16,11 +16,17 @@ def active_resume():
     return Resume.objects.filter(is_active=True).first()
 
 
-def score_for(job_description, resume):
-    """Match score for one job description, or None if there is nothing to compare."""
+def match_for(job_description, resume):
+    """Full match result (score, matched, missing) for one job description, or None if there is nothing to compare."""
     if resume is None or not (job_description or "").strip():
         return None
-    return matching.match(job_description, resume.text).score
+    return matching.match(job_description, resume.text)
+
+
+def score_for(job_description, resume):
+    """Match score for one job description, or None if there is nothing to compare."""
+    result = match_for(job_description, resume)
+    return result.score if result else None
 
 
 def rescore_all():

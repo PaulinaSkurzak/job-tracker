@@ -50,6 +50,7 @@ describe("BoardPage", () => {
         status_display: "Interview",
         location: "Boston, MA",
         job_description: "",
+        skills: null,
         contacts: [{ id: 9, name: "Sam Ortiz" }],
         status_history: [
           { from_status: "", to_status: "applied", changed_at: "2026-11-03T15:00:00Z" },
@@ -66,6 +67,42 @@ describe("BoardPage", () => {
     expect(within(panel).getByText("Sam Ortiz")).toBeInTheDocument();
     expect(within(panel).getByText("Applied → Interview")).toBeInTheDocument();
     expect(within(panel).getByText("Added as Applied")).toBeInTheDocument();
+    expect(within(panel).getByText("Add the job description to see which skills it asks for.")).toBeInTheDocument();
+  });
+
+  it("lists the posting's missing and matched skills in the detail panel", async () => {
+    fakeApi({
+      "GET /api/applications/": json(apps),
+      "GET /api/applications/1/": json({
+        ...apps[0],
+        job_description: "Python, Spark and AWS.",
+        contacts: [],
+        status_history: [],
+        skills: { matched: ["Python"], missing: ["AWS", "Spark"] },
+      }),
+    });
+    renderPage();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Data Science Co-op at Northwind Bio" }));
+
+    const skills = await within(await screen.findByRole("dialog")).findByRole("region", { name: "Skills" });
+    const missing = within(skills).getByText("Missing from your resume").nextElementSibling as HTMLElement;
+    expect(within(missing).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["AWS", "Spark"]);
+    const have = within(skills).getByText("In your resume").nextElementSibling as HTMLElement;
+    expect(within(have).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Python"]);
+  });
+
+  it("asks for an active resume when the posting has a description but nothing to compare it with", async () => {
+    fakeApi({
+      "GET /api/applications/": json(apps),
+      "GET /api/applications/1/": json({ ...apps[0], job_description: "Python.", contacts: [], status_history: [], skills: null }),
+    });
+    renderPage();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Data Science Co-op at Northwind Bio" }));
+
+    const link = await within(await screen.findByRole("dialog")).findByRole("link", { name: "Make a resume active" });
+    expect(link).toHaveAttribute("href", "/resumes");
   });
 
   it("explains an empty board", async () => {

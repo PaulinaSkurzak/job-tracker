@@ -88,6 +88,23 @@ class ApplicationApiTests(ApiTestCase):
         self.assertEqual(self.client.delete(self.url("api-application-detail", a.pk)).status_code, 204)
         self.assertFalse(Application.objects.exists())
 
+    def test_detail_lists_matched_and_missing_skills(self):
+        services.activate(Resume.objects.create(name="Mine", text="Python and SQL"))
+        a = app(job_description="Python, Spark and AWS")
+        skills = self.client.get(self.url("api-application-detail", a.pk)).json()["skills"]
+        self.assertEqual(skills, {"matched": ["Python"], "missing": ["AWS", "Spark"]})
+
+    def test_detail_skills_are_null_without_a_resume_or_a_description(self):
+        a = app(job_description="Python")
+        self.assertIsNone(self.client.get(self.url("api-application-detail", a.pk)).json()["skills"])
+        services.activate(Resume.objects.create(name="Mine", text="Python"))
+        b = app(job_description="")
+        self.assertIsNone(self.client.get(self.url("api-application-detail", b.pk)).json()["skills"])
+
+    def test_list_leaves_skills_out(self):
+        app(job_description="Python")
+        self.assertNotIn("skills", self.client.get(self.url("api-application-list")).json()[0])
+
 
 class MoveApiTests(ApiTestCase):
     def setUp(self):

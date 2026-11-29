@@ -7,7 +7,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from . import dashboard
-from .models import Application, Company, Contact, Interaction, StatusChange
+from .models import Application, Company, Contact, Interaction, Resume, StatusChange
 
 # Thursday, Nov 26, 2026, noon in Boston. The week starts Monday, Nov 23.
 NOW = timezone.make_aware(datetime(2026, 11, 26, 12, 0))
@@ -164,6 +164,56 @@ class GoneQuietTests(TestCase):
         self.assertEqual(self.quiet(), [])
 
 
+class SkillGapTests(TestCase):
+    def setUp(self):
+        Resume.objects.create(name="Mine", text="Python, SQL and pandas", is_active=True)
+
+    def gaps(self):
+        return dashboard.dashboard(NOW)["skill_gaps"]
+
+    def test_counts_missing_skills_once_per_posting_most_common_first(self):
+        app(job_description="Python, Spark, Spark, Spark and AWS")
+        app(job_description="SQL and Spark")
+        app(job_description="Tableau")
+        gaps = self.gaps()
+        self.assertEqual(gaps["resume_name"], "Mine")
+        self.assertEqual(gaps["postings"], 3)
+        self.assertEqual(
+            gaps["missing"],
+            [
+                {"skill": "Spark", "postings": 2, "percent": 67},  # repeated three times in one posting, counted once
+                {"skill": "AWS", "postings": 1, "percent": 33},  # ties are alphabetical
+                {"skill": "Tableau", "postings": 1, "percent": 33},
+            ],
+        )
+
+    def test_skills_in_the_resume_are_not_listed(self):
+        app(job_description="Python and SQL")
+        self.assertEqual(self.gaps()["missing"], [])
+        self.assertEqual(self.gaps()["postings"], 1)
+
+    def test_postings_without_known_skills_do_not_count(self):
+        app(job_description="")
+        app(job_description="Great team, free snacks")
+        app(job_description="Docker")
+        gaps = self.gaps()
+        self.assertEqual(gaps["postings"], 1)
+        self.assertEqual(gaps["missing"][0]["percent"], 100)
+
+    def test_every_status_counts(self):
+        app(status="rejected", job_description="Kubernetes")
+        self.assertEqual([g["skill"] for g in self.gaps()["missing"]], ["Kubernetes"])
+
+    def test_shows_at_most_ten(self):
+        app(job_description="Java Scala Rust Swift Kotlin PHP Golang Docker Kubernetes Terraform Airflow Kafka")
+        self.assertEqual(len(self.gaps()["missing"]), dashboard.SKILL_GAPS_SHOWN)
+
+    def test_no_active_resume(self):
+        Resume.objects.update(is_active=False)
+        app(job_description="Spark")
+        self.assertEqual(self.gaps(), {"resume_name": None, "postings": 0, "missing": []})
+
+
 class DashboardEndpointTests(TestCase):
     def test_returns_every_section(self):
         client = APIClient()
@@ -171,7 +221,8 @@ class DashboardEndpointTests(TestCase):
         app(status="applied", date_applied=timezone.localdate())
         body = client.get(reverse("api_dashboard")).json()
         self.assertEqual(
-            set(body), {"today", "stats", "funnel", "weekly", "follow_ups", "deadlines", "gone_quiet", "job_map"}
+            set(body),
+            {"today", "stats", "funnel", "weekly", "follow_ups", "deadlines", "gone_quiet", "job_map", "skill_gaps"},
         )
         self.assertEqual(body["stats"]["applied_this_week"], 1)
         self.assertEqual([stage["label"] for stage in body["funnel"]], ["Applied", "Screen / OA", "Interview", "Offer"])

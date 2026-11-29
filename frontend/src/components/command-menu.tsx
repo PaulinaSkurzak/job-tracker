@@ -32,7 +32,8 @@ export function CommandMenu({ open, onOpenChange }: { open: boolean; onOpenChang
   // ⌘K on Mac, Ctrl+K elsewhere, from anywhere in the app.
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key.toLowerCase() === "k" && (event.metaKey || event.ctrlKey)) {
+      // `key` can be missing: Chrome fires keydown events without it when it autofills a field.
+      if (event.key?.toLowerCase() === "k" && (event.metaKey || event.ctrlKey)) {
         event.preventDefault();
         onOpenChange(!open);
       }

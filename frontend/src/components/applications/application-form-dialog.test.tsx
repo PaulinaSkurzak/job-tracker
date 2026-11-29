@@ -56,7 +56,7 @@ describe("ApplicationFormDialog", () => {
   });
 
   it("loads the full application to edit, and saves changes", async () => {
-    const app = { ...makeApplication({ id: 7, role_title: "Data Co-op", coop_months: 8, date_applied: "2026-11-10" }), job_description: "Python.", status_history: [], contacts: [] };
+    const app = { ...makeApplication({ id: 7, role_title: "Data Co-op", coop_months: 8, date_applied: "2026-11-10" }), job_description: "Python.", status_history: [], contacts: [], skills: null };
     const { calls } = renderDialog(7, {
       "GET /api/applications/7/": json(app),
       "PATCH /api/applications/7/": json(app),

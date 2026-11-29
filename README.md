@@ -14,8 +14,8 @@ Co-op applications open in a short window and quickly turn into dozens of roles.
 
 ## Features
 
-- **Board:** seven status columns. Drag cards with the mouse or the keyboard (Space to pick up, arrow keys to move, Space to drop). Moves show instantly, roll back with an explanation if the server rejects them, and offer **Undo**. Click a card for its status history.
-- **Dashboard:** stat tiles, applications per week against a weekly goal, a pipeline funnel built from status history, follow-ups with **Done** and **Snooze**, saved roles closing soon, and applications that have **gone quiet** (no status change for 14+ days).
+- **Board:** seven status columns. Drag cards with the mouse or the keyboard (Space to pick up, arrow keys to move, Space to drop). Moves show instantly, roll back with an explanation if the server rejects them, and offer **Undo**. Click a card for its status history and the posting's skills: which ones your active resume has and which are missing.
+- **Dashboard:** stat tiles, applications per week against a weekly goal, a pipeline funnel built from status history, follow-ups with **Done** and **Snooze**, saved roles closing soon, applications that have **gone quiet** (no status change for 14+ days), and the **most-requested skills you're missing**: skills your saved postings ask for most often that your active resume never mentions, counted once per posting ("Spark: 9 of 23 postings"). It shows what to learn or build a project around next.
 - **Map:** a dashboard card with one pin per city, colored by the most hopeful status there; click a pin to see its roles. Locations are looked up once on OpenStreetMap and saved, so the dashboard never waits on the network (`tracker/geocoding.py`). Remote or unrecognized locations are listed under the map instead.
 - **Contacts:** a sortable, filterable table; each contact has a timeline of interactions with follow-up dates.
 - **Resumes:** one page with two tabs. **Match**: paste a posting and the score updates as you type. Skills are highlighted in the text (green if your resume has them, orange if not), and every resume version is compared side by side. **My resumes**: add versions and choose the active one, which every application is scored against.
@@ -144,8 +144,8 @@ docker compose run --rm web python manage.py test                               
 docker run --rm -u node -e HOME=/tmp -v "$PWD/frontend":/work -w /work node:24-alpine npm test      # frontend
 ```
 
-- **Backend, 124 tests:** status history, the funnel, the login flow and CSRF enforcement, a check that every API route requires login, drag-and-drop validation, scoring and rescoring, dashboard date logic pinned to a fixed date, skill spans, and the demo-data command.
-- **Frontend, 103 tests** (Vitest + Testing Library): optimistic moves and follow-up actions with rollback and Undo, safe post-login redirects, CSRF handling, sorting with empty values last, skill highlighting, form error display, and every page. Tests run in Boston's time zone so date logic meets daylight saving time.
+- **Backend, 149 tests:** status history, the funnel, the login flow and CSRF enforcement, a check that every API route requires login, drag-and-drop validation, scoring and rescoring, dashboard date logic pinned to a fixed date, skill-gap counting, skill spans, and the demo-data command.
+- **Frontend, 121 tests** (Vitest + Testing Library): optimistic moves and follow-up actions with rollback and Undo, safe post-login redirects, CSRF handling, sorting with empty values last, skill highlighting, form error display, and every page. Tests run in Boston's time zone so date logic meets daylight saving time.
 - **Checked in a real browser** (Playwright): mouse and keyboard drag-and-drop, Undo and opening cards, and the bookmarklet on a page from another site. This found four bugs that simulated-browser tests could not.
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on every push to `main` and every pull request, in three jobs:
