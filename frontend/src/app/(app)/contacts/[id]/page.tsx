@@ -5,6 +5,8 @@ import { Suspense } from "react";
 import { ContactDetailPage } from "./contact-detail-page";
 
 export const metadata: Metadata = { title: "Contact" };
+// Skip the dev-only instant-navigation check: the app shell holds pages back until login is confirmed (see ../../layout.tsx).
+export const instant = false;
 
 /** Reading the URL's id makes the page dynamic, which Next.js wants inside a Suspense boundary. */
 async function ContactFromParams({ params }: { params: Promise<{ id: string }> }) {
